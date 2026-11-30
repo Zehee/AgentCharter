@@ -1,0 +1,41 @@
+# quality.yml
+#
+# 独立质量门禁：每次 push / PR 都跑（不依赖翻译工作流的 paths 触发）。
+# 防护：脚本语法、回归测试（含三副本同步守卫、README 快照数字守卫）。
+#
+# 注意：tests 中的三副本同步守卫要求 PR 同时提交三个副本的改动——
+# 这是设计意图（防止修一处漏两处）。
+
+name: Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile all script copies
+        run: |
+          python -m compileall -q collaboration/scripts
+          python -m compileall -q collaboration_en/scripts
+          python -m compileall -q collaboration-live/scripts
+          echo "✅ compileall passed (3 copies)"
+
+      - name: Regression tests
+        run: |
+          python -m unittest discover -s tests
+          echo "✅ regression tests passed"
