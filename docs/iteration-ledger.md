@@ -175,3 +175,4 @@ python collaboration/scripts/tpm.py TPM          # TPM 全览巡检
 | ⑥ | release v3.4.2 | 版本号三处 + tag v3.4.2（git tag） |
 
 > 用户说「提交」即按此执行；说「按你的判断」亦按此执行。
+| R113 | **用户授权「提交」，6 批计划执行完毕**（与 R112 dry-run 逐批精确吻合，0 偏差）：① `06b7f78` 脚本层+状态文件（18）；② `937b702` 三副本同步（71）；③ `0a90e8e` 文档+根文件+2 删（21）；④ `edaeabf` tests+CI（5）；⑤ `5f8a89d` live 样板（36）；⑥ release 提交 + tag `v3.4.2`。运行时版本号（中英 README）此前已为 v3.4.2 无需改动。工作区清零 | ✅ |
