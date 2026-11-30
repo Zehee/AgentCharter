@@ -1,4 +1,5 @@
 # BLOCKING_REPLY_{{NNN}}: {{title}}
+<!-- 🌐 Purpose(EN): Unblock reply (resolver → outbox/) -->
 
 > **文件名**: `BLOCKING_REPLY_{{NNN}}_{{DATE}}_{{author}}@{{recipient}}.md`
 > **存放位置**: `outbox/`

@@ -1,4 +1,5 @@
 <!-- 委派审查范式下使用。自循环审查范式下不需要此模板。 -->
+<!-- 🌐 Purpose(EN): Framework template -->
 
 # REVIEW_TASK_{{NNN}}: {{review_target}}
 

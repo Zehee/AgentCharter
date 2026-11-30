@@ -26,9 +26,9 @@ _THIS_DIR = Path(__file__).resolve().parent  # scripts/lib
 _SCRIPTS_DIR = _THIS_DIR.parent  # scripts
 _PROJECT_ROOT = _SCRIPTS_DIR.parent  # AgentCharter root
 
-# Import sibling module ``naming``
-sys.path.insert(0, str(_SCRIPTS_DIR))
-from lib.naming import classify, validate_name  # noqa: E402
+# Import sibling module ``naming`` — flat import, consistent with other lib modules
+sys.path.insert(0, str(_THIS_DIR))
+from naming import classify, validate_name, guess_type  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Expected header fields
@@ -88,8 +88,8 @@ _XREF_DIRS: Dict[str, List[str]] = {
         "archive/inbox",
     ],
     "REPORT": [
-        "inbox",
-        "archive/inbox",
+        "outbox",
+        "archive/outbox",
     ],
     "REVISION": [
         "inbox",
@@ -105,7 +105,11 @@ _XREF_DIRS: Dict[str, List[str]] = {
 def validate_content(filepath: Path, file_type: str) -> List[str]:
     """Check that all required header fields appear in the first 40 lines.
 
-    Auto-detects Chinese vs English templates based on file path.
+    Bilingual-tolerant: each required field is matched against its Chinese AND
+    English synonym (index-aligned in ``EXPECTED_HEADERS`` / ``EXPECTED_HEADERS_EN``).
+    Either language satisfying the field counts as present — templates are
+    copied untranslated, so an English-path instance still produces
+    Chinese-header files.
 
     Args:
         filepath: Path to the .md file.
@@ -114,19 +118,22 @@ def validate_content(filepath: Path, file_type: str) -> List[str]:
     Returns:
         A list of missing field names (empty when all are present).
     """
-    is_en = "collaboration_en" in str(filepath)
-    headers = EXPECTED_HEADERS_EN if is_en else EXPECTED_HEADERS
-    required = headers.get(file_type, [])
-    if not required:
+    required_cn = EXPECTED_HEADERS.get(file_type, [])
+    required_en = EXPECTED_HEADERS_EN.get(file_type, [])
+    if not required_cn:
         return []
 
     try:
         text = filepath.read_text(encoding="utf-8")
     except Exception:
-        return [f"<cannot read file>"]
+        return ["<cannot read file>"]
 
     head = "\n".join(text.splitlines()[:40])
-    missing = [field for field in required if field not in head]
+    missing = []
+    for i, cn_field in enumerate(required_cn):
+        en_field = required_en[i] if i < len(required_en) else cn_field
+        if cn_field not in head and en_field not in head:
+            missing.append(cn_field)
     return missing
 
 
@@ -154,6 +161,7 @@ def validate_cross_ref(filepath: Path, file_type: str) -> List[str]:
         return [f"<cannot read {filepath.name}>"]
 
     missing: List[str] = []
+    seen: set = set()
 
     for ref_type, pattern in _XREF_PATTERNS.items():
         for match in re.finditer(pattern, text):
@@ -161,7 +169,9 @@ def validate_cross_ref(filepath: Path, file_type: str) -> List[str]:
             # Build candidate filenames: TASK_042.md, TASK_042_*.md, etc.
             candidates = _candidate_filenames(ref_name)
             if not _any_exists(candidates, _XREF_DIRS[ref_type]):
-                missing.append(ref_name)
+                if ref_name not in seen:
+                    seen.add(ref_name)
+                    missing.append(ref_name)
 
     return missing
 
@@ -196,33 +206,50 @@ def _any_exists(ref_names: List[str], search_dirs: List[str]) -> bool:
 ValidationResult = Dict[str, object]
 
 
-def validate_all(directory: Path) -> List[ValidationResult]:
+def validate_all(directory: Path) -> Dict[str, object]:
     """Scan all ``.md`` files in *directory* and validate each one.
 
     For every file:
     1. Validate the filename via ``naming.validate_name``.
-    2. If the type is recognised, run ``validate_content`` and
-       ``validate_cross_ref``.
+    2. If the type is recognised (or guessed from its prefix), run
+       ``validate_content`` and ``validate_cross_ref``.
 
     Args:
         directory: A pathlib.Path pointing to a directory of .md files.
 
     Returns:
-        A list of per-file result dicts.
+        ``{"summary": {"total", "passed", "failed"}, "files": [per-file dicts]}``
     """
-    results: List[ValidationResult] = []
+    if not isinstance(directory, Path):
+        directory = Path(directory)
 
     if not directory.is_dir():
-        return [{"filepath": str(directory), "error": "Directory not found"}]
+        return {
+            "summary": {"total": 1, "passed": 0, "failed": 1},
+            "files": [{"filepath": str(directory), "error": "Directory not found"}],
+        }
 
     md_files = sorted(directory.glob("*.md"))
     if not md_files:
-        return [{"filepath": str(directory), "warning": "No .md files found"}]
+        return {
+            "summary": {"total": 0, "passed": 0, "failed": 0},
+            "files": [{"filepath": str(directory), "warning": "No .md files found"}],
+        }
 
-    for fp in md_files:
-        results.append(validate_file(fp))
-
-    return results
+    results: List[ValidationResult] = [validate_file(fp) for fp in md_files]
+    passed = sum(
+        1
+        for r in results
+        if r["name_valid"] and not r["missing_headers"] and not r["missing_refs"]
+    )
+    return {
+        "summary": {
+            "total": len(results),
+            "passed": passed,
+            "failed": len(results) - passed,
+        },
+        "files": results,
+    }
 
 
 def validate_file(filepath: Path) -> ValidationResult:
@@ -252,9 +279,21 @@ def validate_file(filepath: Path) -> ValidationResult:
     result["name_valid"] = name_valid
     result["name_error"] = name_err
 
-    if detected != "UNKNOWN":
+    if detected == "UNKNOWN":
+        # 命名不合规 ≠ 内容免检：按前缀猜型后仍做内容与交叉引用校验
+        guessed = guess_type(name)
+        if guessed:
+            result["guessed_type"] = guessed
+            result["missing_headers"] = validate_content(filepath, guessed)
+            # DECISION 是叙事文档，正文含大量格式示例（REPORT_042 等），
+            # 交叉引用校验会产生假阳性 — 仅做内容头校验
+            if guessed != "DECISION":
+                result["missing_refs"] = validate_cross_ref(filepath, guessed)
+    else:
         result["missing_headers"] = validate_content(filepath, detected)
-        result["missing_refs"] = validate_cross_ref(filepath, detected)
+        # DECISION 跳过交叉引用校验（同上：示例文本误报）
+        if detected != "DECISION":
+            result["missing_refs"] = validate_cross_ref(filepath, detected)
 
     return result
 
@@ -276,27 +315,25 @@ def main() -> int:
     target = Path(sys.argv[1])
 
     if target.is_file():
-        results = [validate_file(target)]
+        r = validate_file(target)
+        output = {
+            "summary": {
+                "total": 1,
+                "passed": 1 if (r["name_valid"] and not r["missing_headers"] and not r["missing_refs"]) else 0,
+                "failed": 0 if (r["name_valid"] and not r["missing_headers"] and not r["missing_refs"]) else 1,
+            },
+            "files": [r],
+        }
     elif target.is_dir():
-        results = validate_all(target)
+        output = validate_all(target)
     else:
         print(f"Error: {target} is neither a file nor a directory", file=sys.stderr)
         return 1
 
-    # Summary
-    total = len(results)
-    passed = sum(1 for r in results if r["name_valid"] and not r["missing_headers"] and not r["missing_refs"])
-    errors = total - passed
-
-    output = {
-        "summary": {"total": total, "passed": passed, "failed": errors},
-        "files": results,
-    }
-
     json.dump(output, sys.stdout, ensure_ascii=False, indent=2)
     print()
 
-    return 0 if errors == 0 else 1
+    return 0 if output["summary"]["failed"] == 0 else 1
 
 
 if __name__ == "__main__":

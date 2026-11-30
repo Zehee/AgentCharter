@@ -1,4 +1,5 @@
 # TEST_REPORT_{{NNN}}: {{title}} — {{conclusion}}
+<!-- 🌐 Purpose(EN): Test report (tester → outbox/) -->
 
 > **文件名**: `TEST_REPORT_{{NNN}}_{{DATE}}_{{author}}@{{recipient}}.md`
 > **存放位置**: `outbox/`

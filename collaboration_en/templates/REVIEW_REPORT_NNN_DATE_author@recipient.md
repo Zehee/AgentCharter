@@ -1,4 +1,5 @@
 # REVIEW_REPORT_{{NNN}}: {{review_target}} — {{conclusion}}
+<!-- 🌐 Purpose(EN): Review verdict (reviewer → inbox/ self-loop or outbox/ delegated) -->
 
 > **文件名**: `REVIEW_REPORT_{{NNN}}_DATE_{{author}}@{{recipient}}.md`
 > **存放位置**: 范式相关——委派审查放 `outbox/`（给 TPM），自循环审查放 `inbox/`（给 coder）

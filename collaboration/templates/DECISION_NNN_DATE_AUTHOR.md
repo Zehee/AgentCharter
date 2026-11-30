@@ -8,6 +8,7 @@
     - DATE: 决策日期 YYYYMMDD
     - AUTHOR: 结对标识（大写）
 -->
+<!-- 🌐 Purpose(EN): Human-AI pair decision record (→ decisions/) -->
 
 # DECISION_{{NNN}}: {{title}}
 
@@ -33,7 +34,12 @@
 
 > 哪些文件/流程/角色会受到影响。
 
-## 后续行动
+## 最终产物
 
-> - [ ] 行动 1
-> - [ ] 行动 2
+> **最终产物只有 TASK 和 TODO**（见 README §六）。把本决策落到可追溯的载体：
+> - 派生 TASK → 写 `TASK_NNN_DESC_author@recipient.md` 放 inbox/，编号填入下方
+> - 暂缓事项 → 写 `TODO_NNN_DESC_SOURCE.md` 放 todos/，编号填入下方
+> - 确实无需新载体时，必须在此显式写明理由——**禁止留空**
+
+> - [ ] TASK_NNN / TODO_NNN：
+> - [ ] 或说明为何无需新载体：

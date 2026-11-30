@@ -132,13 +132,83 @@ def check_content(filepath: Path) -> dict:
     except Exception:
         return {"unfilled_fields": [], "warn": "无法读取文件"}
 
-    unfilled = re.findall(r'\{\{(\w+)\}\}', text)
+    # 行内代码中的 {{var}} 是对占位符的引用（如 `{{round}}` 占位符说明），不是未填充字段
+    text_wo_code = re.sub(r'`[^`\n]*`', '', text)
+    unfilled = re.findall(r'\{\{(\w+)\}\}', text_wo_code)
     # 排除命名约束行中的 {{}}（模板头部说明不是填充字段）
     unfilled = [f for f in unfilled if f not in ("NNN", "DATE", "author", "recipient", "TYPE")]
     return {
         "unfilled_count": len(unfilled),
         "unfilled_fields": unfilled if unfilled else [],
         "warn": None if not unfilled else f"发现 {len(unfilled)} 个未填充的字段标记"
+    }
+
+
+# ---------- 治理指标 ----------
+
+def collect_metrics() -> dict:
+    """收集治理健康度指标，让『审查覆盖率』『已读标识』从口号变成数字。
+
+    - tasks: TASK 总数（活跃 + 归档，按 NNN 去重）
+    - reports: REPORT 总数（活跃 + 归档，按 NNN 去重）
+    - review_reports: REVIEW_REPORT 总数（按 NNN 去重）
+    - review_coverage: 审查覆盖率 = review_reports / reports
+    - accepted: 显式 ✅ ACCEPT 的 REVIEW_REPORT 数
+    - read_markers: 末端文件含已读标识的比例（活跃 inbox+outbox）
+    """
+    import re as _re
+
+    def _scan(dirs, prefix):
+        seen = set()
+        files = []
+        for d in dirs:
+            p = COLLAB_DIR / d
+            if not p.exists():
+                continue
+            for f in p.iterdir():
+                if f.is_file() and f.suffix == ".md" and f.name.startswith(prefix):
+                    m = _re.match(rf"{prefix}_(\d{{3}})", f.name)
+                    key = m.group(1) if m else f.name
+                    if key not in seen:
+                        seen.add(key)
+                        files.append(f)
+        return files
+
+    tasks = _scan(["inbox", "archive/inbox"], "TASK")
+    reports = _scan(["outbox", "archive/outbox"], "REPORT_")
+    reviews = _scan(["inbox", "outbox", "archive/inbox", "archive/outbox"], "REVIEW_REPORT")
+
+    accepted = 0
+    for f in reviews:
+        try:
+            if "✅ ACCEPT" in f.read_text(encoding="utf-8", errors="ignore"):
+                accepted += 1
+        except Exception:
+            pass
+
+    end_files = []
+    for d in ["inbox", "outbox"]:
+        p = COLLAB_DIR / d
+        if p.exists():
+            end_files.extend(f for f in p.iterdir() if f.is_file() and f.suffix == ".md")
+    read_marked = 0
+    for f in end_files:
+        try:
+            text = f.read_text(encoding="utf-8", errors="ignore")
+            if "> ✅ 已读 BY" in text or "> ✅ READ BY" in text.upper():
+                read_marked += 1
+        except Exception:
+            pass
+
+    coverage = (len(reviews) / len(reports)) if reports else None
+    return {
+        "tasks": len(tasks),
+        "reports": len(reports),
+        "review_reports": len(reviews),
+        "review_coverage": round(coverage, 2) if coverage is not None else None,
+        "reviews_accepted": accepted,
+        "read_markers": f"{read_marked}/{len(end_files)}",
+        "note": "审查覆盖率 = REVIEW_REPORT 数 / REPORT 数；低于 1.0 说明双重审查规则未落实",
     }
 
 
@@ -216,6 +286,7 @@ def main():
     output = {
         "checked": [str(d.relative_to(COLLAB_DIR)) if d.exists() else str(d) for d in dirs],
         "summary": stats,
+        "metrics": collect_metrics(),
         "details": [r for r in all_results if "files" in r],
         "redlines": redlines,
     }

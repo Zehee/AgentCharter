@@ -30,6 +30,10 @@ Each row defines one collaboration channel: who passes what to whom, through whi
 
 ## Collaboration Links
 
+<!-- TPM fills the empty table below per the actual team, then deletes this comment. Row format (each row starts with |):
+Assign task | TPM → KIMI | inbox/TASK ; Submit report | KIMI → TPM | outbox/REPORT ; Self-loop review | KIMI → KIMI | inbox/REVIEW_REPORT
+-->
+
 | Action | From → To | Channel |
 |--------|-----------|---------|
 | | | |

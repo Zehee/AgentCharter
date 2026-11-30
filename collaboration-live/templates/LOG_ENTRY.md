@@ -1,4 +1,5 @@
 # 工作日志规范
+<!-- 🌐 Purpose(EN): Operation log entry format (→ logs/) -->
 
 > **适用范围**: `logs/tpm-log.md`、`logs/sub-agent-log.md`、`logs/external-log.md`
 > **规则**: 各日志文件由对应角色独占写入，其他角色只读不写。

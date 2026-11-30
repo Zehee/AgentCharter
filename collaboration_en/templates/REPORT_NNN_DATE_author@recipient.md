@@ -1,4 +1,5 @@
 # REPORT_{{NNN}}: {{title}}
+<!-- 🌐 Purpose(EN): Task completion report (executor → outbox/) -->
 
 > **文件名**: `REPORT_{{NNN}}_DATE_{{author}}@{{recipient}}.md`
 > **存放位置**: `outbox/`

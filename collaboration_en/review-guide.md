@@ -1,25 +1,25 @@
-# 审查范式参考
+# Review Paradigm Reference
 
-> 本文档供 TPM 决策使用。其他角色无需阅读。
-> 默认范式：自循环审查。
-> 当前项目范式由 TPM 在 `CHARTER.md` 中指定。
+> This document is for TPM decision-making. Other roles don't need to read it.
+> Default paradigm: self-loop review.
+> The current project paradigm is specified by the TPM in `CHARTER.md`.
 
 ---
 
-## 快速对比
+## Quick Comparison
 
-| 维度 | TPM 直接审查 | 委派审查 | 自循环审查（默认）|
+| Dimension | TPM direct review | Delegated review | Self-loop review (default) |
 |------|-------------|---------|----------------|
-| **适用团队** | 1-2 人，无专职 reviewer | 有专职 reviewer | 信任型团队 |
-| **TPM 介入度** | 🔴 高（读全部代码） | 🟡 中（创建 REVIEW_TASK + 读 REVIEW_REPORT + 写 REVISION）| 🟢 低（按 P0-P3 分级抽查）|
-| **审查延迟** | 低（直接）| 高（TPM 中转）| 低（reviewer ↔ coder 直接）|
-| **文件流向** | REPORT → outbox / REVISION → inbox | REVIEW_TASK → inbox / REVIEW_REPORT → outbox | REVIEW_REPORT → inbox |
-| **优势** | 质量最高，无信息损耗 | 分担 TPM 审阅量 | 效率最高，TPM 仅做关键决策 |
-| **劣势** | TPM 消耗大，不可规模化 | 调度开销大，reviewer 报告可能需 TPM 复查 | 需要信任文化 |
+| **Team fit** | 1-2 people, no dedicated reviewer | Has a dedicated reviewer | Trust-based teams |
+| **TPM involvement** | 🔴 High (reads all code) | 🟡 Medium (creates REVIEW_TASK + reads REVIEW_REPORT + writes REVISION) | 🟢 Low (spot-checks per P0-P3) |
+| **Review latency** | Low (direct) | High (TPM relays) | Low (reviewer ↔ coder direct) |
+| **File flow** | REPORT → outbox / REVISION → inbox | REVIEW_TASK → inbox / REVIEW_REPORT → outbox | REVIEW_REPORT → inbox |
+| **Strength** | Highest quality, no information loss | Shares TPM review load | Most efficient; TPM makes only key decisions |
+| **Weakness** | High TPM cost, doesn't scale | Dispatch overhead; reviewer reports may need TPM re-check | Requires a culture of trust |
 
 ---
 
-## 范式一：TPM 直接审查
+## Paradigm 1: TPM Direct Review
 
 ```
 TPM ── TASK ──→ inbox → coder → REPORT → outbox ──→ TPM
@@ -27,30 +27,30 @@ TPM ── TASK ──→ inbox → coder → REPORT → outbox ──→ TPM
   └────────────── REVISION ←──── inbox ←────────────────┘
 ```
 
-**适用场景**
-- 团队只有 1-2 人，没有专职 reviewer
-- 代码量小，TPM 可以直接审完
-- 对质量要求极高，不允许信息传递损耗
+**When to use**
+- Team of 1-2, no dedicated reviewer
+- Small code volume; the TPM can review everything
+- Extremely high quality bar; no information loss tolerated
 
-**文件角色**
+**File roles**
 
-| 文件 | 位置 | 写者 | 读者 |
+| File | Location | Writer | Reader |
 |------|------|------|------|
 | TASK | inbox/ | TPM | coder |
 | REPORT | outbox/ | coder | TPM |
 | REVISION | inbox/ | TPM | coder |
 
-**流程**
-1. TPM 创建 TASK → inbox/
-2. coder 领取 → 编码 → 写 REPORT → outbox/
-3. TPM 直接审 REPORT
-4. 发现问题 → 写 REVISION → inbox/
-5. coder 修复 → 写 REPORT_R1 → outbox/
-6. 循环直到 TPM ACCEPT → commit → 归档
+**Flow**
+1. TPM creates TASK → inbox/
+2. coder picks up → codes → writes REPORT → outbox/
+3. TPM reviews the REPORT directly
+4. Problems found → TPM writes REVISION → inbox/
+5. coder fixes → writes REPORT_R1 → outbox/
+6. Loop until the TPM ACCEPTs → commit → archive
 
 ---
 
-## 范式二：委派审查
+## Paradigm 2: Delegated Review
 
 ```
 TPM ── TASK ─────────→ inbox → coder → REPORT → outbox ──→ TPM
@@ -61,17 +61,17 @@ TPM ── TASK ─────────→ inbox → coder → REPORT → ou
                                     │                         │
                                     └──── REVIEW_REPORT ←─────┘
                                                │
-                                    REVISION ←─┘ (TPM 介入时)
+                                    REVISION ←─┘ (when the TPM intervenes)
 ```
 
-**适用场景**
-- 有专职 reviewer，但 reviewer 需要 TPM 显式委派
-- TPM 希望控制审查节奏和范围
-- reviewer 不熟悉项目，需要 TPM 指定审查重点
+**When to use**
+- A dedicated reviewer exists, but needs explicit TPM delegation
+- The TPM wants to control review pace and scope
+- The reviewer is unfamiliar with the project and needs the TPM to set review focus
 
-**文件角色**
+**File roles**
 
-| 文件 | 位置 | 写者 | 读者 |
+| File | Location | Writer | Reader |
 |------|------|------|------|
 | TASK | inbox/ | TPM | coder |
 | REPORT | outbox/ | coder | TPM + reviewer |
@@ -79,60 +79,60 @@ TPM ── TASK ─────────→ inbox → coder → REPORT → ou
 | REVIEW_REPORT | outbox/ | reviewer | TPM |
 | REVISION | inbox/ | TPM | coder |
 
-**流程**
-1. TPM 创建 TASK → inbox/
-2. coder 领取 → 编码 → 写 REPORT → outbox/
-3. TPM 读 REPORT → 创建 REVIEW_TASK → inbox/
-4. reviewer 领取 REVIEW_TASK → 读 REPORT → 写 REVIEW_REPORT → outbox/
-5. TPM 读 REVIEW_REPORT
-6. 需要修复 → TPM 写 REVISION → inbox/
-7. coder 修复 → 写 REPORT_R1 → outbox/
-8. 循环直到 TPM ACCEPT → commit → 归档
+**Flow**
+1. TPM creates TASK → inbox/
+2. coder picks up → codes → writes REPORT → outbox/
+3. TPM reads REPORT → creates REVIEW_TASK → inbox/
+4. reviewer picks up REVIEW_TASK → reads REPORT → writes REVIEW_REPORT → outbox/
+5. TPM reads REVIEW_REPORT
+6. Fixes needed → TPM writes REVISION → inbox/
+7. coder fixes → writes REPORT_R1 → outbox/
+8. Loop until the TPM ACCEPTs → commit → archive
 
 ---
 
-## 范式三：自循环审查（默认）
+## Paradigm 3: Self-Loop Review (default)
 
 ```
-                                          自循环
-TPM ── TASK(reviewer+级别) ──→ inbox → coder → REPORT → outbox
+                                          self-loop
+TPM ── TASK(reviewer+tier) ──→ inbox → coder → REPORT → outbox
                                ↑                         │
-                               │                    reviewer 读
+                               │                 reviewer reads
                                │                         │
-                               │                    REVIEW_REPORT
+                               │                 REVIEW_REPORT
                                │                         │
                                └──── coder → REPORT_R1 ──┘ (loop until ACCEPT)
                                                          │
-                                          TPM 按 P0-P3 决定介入深度
+                                     TPM sets involvement depth per P0-P3
 ```
 
-**适用场景**
-- 信任型团队，reviewer 和 coder 可以自组织
-- TPM 需要减负，只做关键决策
-- 项目规模大，TPM 无法审完所有代码
+**When to use**
+- Trust-based teams; reviewer and coder can self-organize
+- The TPM needs to shed load and make only key decisions
+- Large projects where the TPM can't review all code
 
-**文件角色**
+**File roles**
 
-| 文件 | 位置 | 写者 | 读者 |
+| File | Location | Writer | Reader |
 |------|------|------|------|
 | TASK | inbox/ | TPM | coder + reviewer |
 | REPORT | outbox/ | coder | reviewer |
 | REVIEW_REPORT | inbox/ | reviewer | coder + TPM |
 
-**流程**
-1. TPM 创建 TASK（含 reviewer 和 P0-P3 级别）→ inbox/
-2. coder 领取 → 编码 → 写 REPORT → outbox/
-3. reviewer 主动巡检 outbox/ → 读 REPORT → 写 REVIEW_REPORT → inbox/
-4. coder 读 REVIEW_REPORT → 修复 → 写 REPORT_R1 → outbox/
-5. reviewer 读 REPORT_R1 → 写 REVIEW_REPORT_R1 → inbox/
-6. 循环直到 reviewer 在 REVIEW_REPORT 中写 "✅ ACCEPT"
-7. TPM 按 P0-P3 分级决定介入深度：
-   - P0：直接 commit
-   - P1：审摘要
-   - P2/P3：审源码
-8. TPM 决策 → commit → 归档
+**Flow**
+1. TPM creates TASK (with reviewer and P0-P3 tier) → inbox/
+2. coder picks up → codes → writes REPORT → outbox/
+3. reviewer patrols outbox/ proactively → reads REPORT → writes REVIEW_REPORT → inbox/
+4. coder reads REVIEW_REPORT → fixes → writes REPORT_R1 → outbox/
+5. reviewer reads REPORT_R1 → writes REVIEW_REPORT_R1 → inbox/
+6. Loop until the reviewer writes "✅ ACCEPT" in the REVIEW_REPORT
+7. The TPM sets involvement depth per P0-P3:
+   - P0: commit directly
+   - P1: review the summary
+   - P2/P3: review the source
+8. TPM decides → commit → archive
 
-**关键规则**
-- reviewer 和 coder 的自循环**不经过 TPM 中转**
-- TPM 只在循环结束时按分级介入
-- 如果 reviewer 发现重大问题，可以在 REVIEW_REPORT 中标记 🔴，TPM 优先审阅
+**Key rules**
+- The reviewer-coder self-loop **bypasses the TPM relay**
+- The TPM steps in only at loop end, per tier
+- If the reviewer finds a major problem, they mark 🔴 in the REVIEW_REPORT for TPM priority review

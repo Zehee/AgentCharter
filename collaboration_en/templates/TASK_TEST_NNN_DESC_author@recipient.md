@@ -1,4 +1,5 @@
 # TASK_TEST_{{NNN}}: {{title}}
+<!-- 🌐 Purpose(EN): Test task dispatch (TPM → inbox/) -->
 
 > **文件名**: `TASK_TEST_{{NNN}}_DESC_{{author}}@{{recipient}}.md`
 > **存放位置**: `inbox/`

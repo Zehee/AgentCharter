@@ -106,16 +106,50 @@ def _parse_table_after_line(lines, start, header_keywords):
 
 
 def _parse_channel_types(lines):
-    """Parse the 通道类型 table (the first table with columns 通道/用途/方向)."""
-    return _parse_table_after_line(lines, 0, ["通道", "用途", "方向"])
+    """Parse the 通道类型 table (columns 通道/用途/方向, or English equivalents)."""
+    rows = _parse_table_after_line(lines, 0, ["通道", "用途", "方向"])
+    if not rows:
+        rows = _parse_table_after_line(lines, 0, ["Channel", "Purpose", "Direction"])
+    return _normalize_keys(rows)
 
 
 def _parse_collaboration_links(lines):
-    """Parse the 协作链路 table — the table under ``## 协作链路`` heading."""
+    """Parse the 协作链路 table — under ``## 协作链路`` or ``## Collaboration Links``."""
     idx = _find_section(lines, "## 协作链路")
     if idx < 0:
+        idx = _find_section(lines, "## Collaboration Links")
+    if idx < 0:
         return []
-    return _parse_table_after_line(lines, idx, ["动作", "发起方", "接收方", "通道"])
+    rows = _parse_table_after_line(lines, idx, ["动作", "发起方", "通道"])
+    if not rows:
+        rows = _parse_table_after_line(lines, idx, ["Action", "From", "Channel"])
+    return _normalize_keys(rows)
+
+
+# ── Bilingual key normalization ──────────────────────────────────────────────
+# 英文表头统一归一为中文键，下游解析逻辑只面向一套键名。
+_HEADER_ALIASES = {
+    "channel": "通道",
+    "purpose": "用途",
+    "direction": "方向",
+    "action": "动作",
+    "from → to": "发起方 → 接收方",
+    "sender → receiver": "发起方 → 接收方",
+    "from": "发起方",
+    "to": "接收方",
+}
+
+
+def _normalize_keys(rows):
+    """Map English table-header keys to their canonical Chinese equivalents."""
+    out = []
+    for row in rows:
+        normalized = {}
+        for k, v in row.items():
+            key = k.strip().lower()
+            normalized[_HEADER_ALIASES.get(key, k)] = v
+        out.append(normalized)
+    return out
 
 
 def _parse_direction_parts(direction: str):
@@ -299,6 +333,14 @@ def validate_agent(name: str):
         if agent.upper() == name_upper:
             return agent
     return None
+
+
+def links_empty() -> bool:
+    """True when the ACTIONS.md 协作链路 table has no rows.
+
+    空链路表 = 尚未有 TPM 登记协作关系 — 调用方应给出可操作的提示。
+    """
+    return not _load_data()["links"]
 
 
 def get_role(name: str) -> dict:

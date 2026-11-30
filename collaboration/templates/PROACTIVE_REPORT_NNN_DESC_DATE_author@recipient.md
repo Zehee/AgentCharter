@@ -9,6 +9,7 @@
     - DATE: 提交日期 `YYYYMMDD`
     - AUTHOR: 作者标识（大写）
 -->
+<!-- 🌐 Purpose(EN): Proactive report, no TASK (anyone → outbox/) -->
 
 # 🔍 PROACTIVE_REPORT_{{NNN}}: {{title}}
 

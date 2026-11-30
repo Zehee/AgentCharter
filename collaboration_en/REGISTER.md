@@ -15,7 +15,7 @@ New members: follow the guide below to complete the Q&A and write each entry int
 | Review Code | | |
 | Proactive Report | | |
 | Blocking Notice | | |
-| Decision Record | | |
+| Decision Record | Me → decisions/ (not a collaboration channel: written by human-AI pairs, see README §6) | — |
 
 ---
 
@@ -60,7 +60,7 @@ Action 3 — Code Review
   Write: | Review Code | Me → Selected | REPORT → REVIEW_REPORT |
   Q: Who reviews my code? (multi-select)
   Write: | Review Code | Selected → Me | REPORT → REVIEW_REPORT |
-  Reviewer writes REVIEW_REPORT to reviews/
+  Reviewer writes REVIEW_REPORT to inbox/ (self-loop) or outbox/ (delegated)
 
 Action 4 — Proactive Report (Reporter double-role)
   Q: Do I need to submit proactive reports? (audits, analysis, design proposals — reports without TASK)
@@ -100,7 +100,7 @@ Sub-Agent (Native):
   → No DECISION — pure AI, no human interaction
 
 Reviewer:
-  → Read REPORT → review → write REVIEW_REPORT to reviews/
+  → Read REPORT → review → write REVIEW_REPORT to inbox/ (self-loop) or outbox/ (delegated)
   → Score, with file:line evidence
 
 Reporter (double-role):

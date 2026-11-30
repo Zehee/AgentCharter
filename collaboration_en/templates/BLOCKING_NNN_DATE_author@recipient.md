@@ -1,4 +1,5 @@
 # BLOCKING_{{NNN}}: {{title}}
+<!-- 🌐 Purpose(EN): Blocking notice (blocker → outbox/) -->
 
 > **文件名**: `BLOCKING_{{NNN}}_{{DATE}}_{{author}}@{{recipient}}.md`
 > **存放位置**: `outbox/`

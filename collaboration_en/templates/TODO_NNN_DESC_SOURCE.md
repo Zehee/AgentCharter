@@ -8,6 +8,7 @@
     - DESC: 英文简短描述，段内用 `-`
     - SOURCE: 来源标识，如 DESIGNER-077、MILESTONE-M6
 -->
+<!-- 🌐 Purpose(EN): Backlog item (TPM → todos/) -->
 
 # ⏳ TODO_{{NNN}}: {{title}}
 

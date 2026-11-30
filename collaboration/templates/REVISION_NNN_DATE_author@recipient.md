@@ -1,4 +1,5 @@
 # REVISION_{{NNN}}: {{title}}
+<!-- 🌐 Purpose(EN): Review rework (TPM → inbox/) -->
 
 > **文件名**: `REVISION_{{NNN}}_DATE_{{author}}@{{recipient}}.md`
 > **存放位置**: `inbox/`

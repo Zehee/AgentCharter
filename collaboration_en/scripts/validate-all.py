@@ -55,7 +55,7 @@ def main():
             total_failed += 1
             continue
 
-        result = validate_all(str(d))
+        result = validate_all(d)
         all_results.append(result)
         if "summary" in result:
             total_passed += result["summary"].get("passed", 0)

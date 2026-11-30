@@ -8,6 +8,7 @@
     - DATE: 处理日期 `YYYYMMDD`
     - AUTHOR: 报告提交者标识（大写）
 -->
+<!-- 🌐 Purpose(EN): Receipt for a processed proactive report (TPM → inbox/) -->
 
 # REPLY_{{NNN}}: {{title}}
 

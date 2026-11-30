@@ -17,18 +17,40 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(_SCRIPTS_DIR / "lib"))
 
 from template import parse_template  # noqa: E402
-from actions import validate_agent, get_role, is_tpm  # noqa: E402
-from naming import generate_filename  # noqa: E402
+from actions import validate_agent, get_role, is_tpm, links_empty  # noqa: E402
+from naming import generate_filename, classify  # noqa: E402
 from registry import get_next_nnn, format_nnn, AUTO_NNN_TYPES  # noqa: E402
 from redlines import get_redlines_string  # noqa: E402
+from patrol import scan_inbox, scan_review_reports, scan_blockings, patrol as _patrol_scan, tpm_overview  # noqa: E402
+from validate import validate_all  # noqa: E402
+from archive import archive_chain as _archive_impl  # noqa: E402  （archive.py 在 scripts/ 根，经入口脚本目录解析）
 
 SCRIPTS_DIR = _SCRIPTS_DIR
 COLLAB_DIR = SCRIPTS_DIR.parent
 
+# 已读归档标记（中英双语版本均支持）
+_READ_MARKERS = ("> ✅ 已读 BY", "> ✅ READ BY")
+
+
+def _ensure_utf8_stdio():
+    """Windows 控制台默认 GBK — 统一强制 UTF-8，避免 ✅/中文输出崩溃或乱码。"""
+    if sys.platform == "win32":
+        try:
+            sys.stdout.reconfigure(encoding="utf-8")
+            sys.stderr.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+
+
+def _has_read_marker(text: str) -> bool:
+    """文件顶部是否含有任一语言版本的已读标识。"""
+    upper = text.upper()
+    return any(marker.upper() in upper for marker in _READ_MARKERS)
+
 # 文件类型 → 应关联的源文件类型 → 源文件所在的扫描目录
 REF_MAP = {
     "REPORT": ["TASK", "REVISION"],        # REPORT 对应 TASK 或 REVISION
-    "REVISION": ["REVIEW_REPORT"],         # REVISION 对应 REVIEW_REPORT
+    "REVISION": ["REVIEW_REPORT", "REPORT"],  # REVISION 对应 REVIEW_REPORT（自循环/委派）或 REPORT（TPM 直接审查）
     "REVIEW_REPORT": ["TASK", "REPORT"],   # REVIEW_REPORT 对应 TASK 或 REPORT
     "REVIEW_TASK": ["TASK"],               # REVIEW_TASK 对应 TASK
     "BLOCKING_REPLY": ["BLOCKING"],        # BLOCKING_REPLY 对应 BLOCKING
@@ -285,7 +307,7 @@ def _can_create(agent_name: str, file_type: str) -> tuple[bool, str | None]:
     return True, None
 
 
-def run_create_flow(file_type: str, agent_name: str, data: dict) -> dict:
+def run_create_flow(file_type: str, agent_name: str, data: dict, target_dir_override: str | None = None) -> dict:
     """Run the standard create flow for a file type.
 
     All exceptions caught → returns {"error": "描述"} for clean JSON output.
@@ -294,6 +316,8 @@ def run_create_flow(file_type: str, agent_name: str, data: dict) -> dict:
         file_type: e.g. "REPORT", "TASK"
         agent_name: e.g. "KIMI"
         data: field values from user
+        target_dir_override: 显式指定目标目录（如 REVIEW_REPORT 的范式推导结果），
+            覆盖模板「存放位置」解析值
 
     Returns:
         dict with result, path, and redlines (or error key)
@@ -305,6 +329,9 @@ def run_create_flow(file_type: str, agent_name: str, data: dict) -> dict:
         # 1. Validate agent
         agent = validate_agent(agent_name)
         if not agent:
+            if links_empty():
+                return {"error": f"无效的 Agent 名称: {agent_name}",
+                        "hint": "ACTIONS.md 协作链路表为空——请先由 TPM 登记协作链路（谁 → 谁，通过什么通道），再执行创建"}
             return {"error": f"无效的 Agent 名称: {agent_name}，请在 ACTIONS.md 中检查已注册的角色"}
 
         # 2. Parse template (body 模式下仍需要 target_dir)
@@ -314,10 +341,15 @@ def run_create_flow(file_type: str, agent_name: str, data: dict) -> dict:
 
         template_info = parse_template(str(template_path))
 
-        # 3. Determine target dir from template
-        target_dir = template_info.get("target_dir")
+        # 3. Determine target dir: 显式覆盖 > 模板解析 > REVIEW_REPORT 兜底
+        target_dir = target_dir_override or template_info.get("target_dir")
         if not target_dir:
-            return {"error": f"模板 {template_path.name} 中未找到「存放位置」字段"}
+            if file_type == "REVIEW_REPORT":
+                # 模板存放位置是「范式相关」长文本，无法机械解析。
+                # 默认委派范式 outbox/（给 TPM）；自循环请走 new-review-report.py（自动推导 inbox/）
+                target_dir = "outbox"
+            else:
+                return {"error": f"模板 {template_path.name} 中未找到「存放位置」字段"}
 
         # 4. Generate or require NNN
         nnn = data.get("NNN")
@@ -376,6 +408,7 @@ def run_create_flow(file_type: str, agent_name: str, data: dict) -> dict:
                 date=date_str,
                 desc=desc,
                 round=round_num,
+                source=data.get("SOURCE"),
             )
         except ValueError as e:
             return {"error": f"文件名生成失败: {e}"}
@@ -411,9 +444,14 @@ def run_create_flow(file_type: str, agent_name: str, data: dict) -> dict:
             "file_type": file_type,
             "path": str(target_path.relative_to(COLLAB_DIR)) if target_path.exists() else str(target_path),
             "filename": filename,
-            "target": f"{target_dir}{filename}",
+            "target": f"{target_dir}/{filename}",
             "redlines": get_redlines_string(),
         }
+        if data.get("DESC_GENERATED"):
+            result["desc_warning"] = (
+                f"DESC 段由标题回退生成（{desc}）。"
+                "建议在 body 顶部加 <!-- DESC: ENGLISH-DESC --> 指定有意义的英文描述"
+            )
         return result
 
     except json.JSONDecodeError as e:
@@ -447,8 +485,8 @@ def no_args_response(file_type: str, agent_name: str = None) -> dict:
             "target_dir": target_dir,
             "note": "JSON 传入方案已废除。创建文件请使用 body 模式。",
             "usage_api": f"charterTool('{agent_name or 'NAME'}', '{file_type}', body='# {file_type}_NNN: ...', ref='...')",
-            "usage_cli": f"python new-{file_type.lower()}.py {agent_name or 'NAME'} --body body.md",
-            "usage_stdin": f"cat body.md | python new-{file_type.lower()}.py {agent_name or 'NAME'}",
+            "usage_cli": f"python new-{file_type.lower().replace('_', '-')}.py {agent_name or 'NAME'} --body body.md",
+            "usage_stdin": f"cat body.md | python new-{file_type.lower().replace('_', '-')}.py {agent_name or 'NAME'}",
             "template_example": example,
         }
 
@@ -458,8 +496,6 @@ def no_args_response(file_type: str, agent_name: str = None) -> dict:
             response["agent_valid"] = bool(agent_valid)
             if agent_valid:
                 # 按 file_type 选择正确的关联源提示
-                from patrol import scan_inbox, scan_review_reports, scan_blockings
-
                 if file_type == "NOTICE":
                     notices = scan_inbox(agent_name)
                     notices = [n for n in notices if n.get("type") == "NOTICE"]
@@ -543,7 +579,7 @@ def run_and_exit(file_type: str, agent_name: str = None, json_data: str = None):
     # JSON 方案已废除
     result = {
         "error": "JSON 传入方案已废除。",
-        "hint": f"请使用 body 模式：charterTool('{agent_name}', '{file_type}', body='...', ref='...')，或在 shell 中使用 new-{file_type.lower()}.py {agent_name} < ref.txt < body.md",
+        "hint": f"请使用 body 模式：charterTool('{agent_name}', '{file_type}', body='...', ref='...')，或在 shell 中使用 new-{file_type.lower().replace('_', '-')}.py {agent_name} < ref.txt < body.md",
         "redlines": get_redlines_string(),
     }
     print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -573,7 +609,7 @@ def run_body_and_exit(file_type: str, agent_name: str, ref: str | None = None, b
         sys.exit(1)
 
     if not body.strip():
-        result = {"error": "body 为空", "hint": f"请通过 stdin 或 --body 文件传入 markdown 正文，例如：new-{file_type.lower()}.py {agent_name} --body report.md", "redlines": get_redlines_string()}
+        result = {"error": "body 为空", "hint": f"请通过 stdin 或 --body 文件传入 markdown 正文，例如：new-{file_type.lower().replace('_', '-')}.py {agent_name} --body report.md", "redlines": get_redlines_string()}
         print(json.dumps(result, ensure_ascii=False, indent=2))
         sys.exit(1)
 
@@ -589,15 +625,13 @@ def run_body_and_exit(file_type: str, agent_name: str, ref: str | None = None, b
 
 def _run_patrol(name: str) -> dict:
     """巡检态：外部 Agent 用 patrol()，TPM 用 tpm_overview()。"""
-    from patrol import patrol, tpm_overview
-
     agent = validate_agent(name)
     if not agent:
         return {"error": f"无效的 Agent 名称: {name}"}
 
     if is_tpm(name):
         return tpm_overview(name)
-    return patrol(name)
+    return _patrol_scan(name)
 
 
 def _run_command(name: str, command: str) -> dict:
@@ -618,9 +652,6 @@ def _run_command(name: str, command: str) -> dict:
 
 def _cmd_validate_all() -> dict:
     """调用 validate.validate_all 对 inbox/outbox/decisions 做全量校验。"""
-    from validate import validate_all
-    from redlines import get_redlines_string
-
     dirs = ["inbox", "outbox", "decisions"]
     details = []
     total_passed = 0
@@ -659,8 +690,6 @@ def _cmd_archive() -> dict:
     - DECISION：关联 TASK/TODO 全部完成后归档（当前保守策略：不自动归档 DECISION）。
     - TASK / REVISION / REVIEW_TASK / TODO / BLOCKING：不自动归档，避免误删进行中任务。
     """
-    from naming import classify
-
     auto_archive_types = {
         "REPORT", "REVIEW_REPORT", "NOTICE", "REPLY",
         "PROACTIVE_REPORT", "TEST_REPORT", "BLOCKING_REPLY",
@@ -682,7 +711,7 @@ def _cmd_archive() -> dict:
                 text = f.read_text(encoding="utf-8", errors="ignore")
             except Exception:
                 continue
-            if "> ✅ 已读 BY" in text:
+            if _has_read_marker(text):
                 # 链式归档
                 result = _archive_chain(f)
                 if "error" in result:
@@ -704,16 +733,14 @@ def _cmd_archive() -> dict:
 
 def _archive_chain(file_path: Path) -> dict:
     """调用 archive.py 的链式归档逻辑。"""
-    # 直接复用 archive.py 的函数，避免子进程
-    sys.path.insert(0, str(SCRIPTS_DIR / "lib"))
+    # archive_chain 已在模块顶部导入（archive.py 无反向依赖，无循环）
     try:
-        from archive import archive_chain as _ac
-        return _ac(file_path)
+        return _archive_impl(file_path)
     except Exception as e:
         return {"error": f"链式归档失败: {e}"}
 
 
-def _create_file(name: str, file_type: str, body: str, ref: str | None) -> dict:
+def _create_file(name: str, file_type: str, body: str, ref: str | None, target_dir: str | None = None) -> dict:
     """创建态：权限 → 引用 → 文件名 → body 写入。"""
     file_type = file_type.upper()
 
@@ -746,16 +773,29 @@ def _create_file(name: str, file_type: str, body: str, ref: str | None) -> dict:
     title = _extract_title(body)
     data["title"] = title
     desc = _extract_desc(body)
-    if desc is None:
-        desc = _title_to_desc(title)
+    if desc is None or desc == file_type:
+        # 未显式指定，或回退生成的 DESC 与类型名重名（如中文标题被清空后只剩 "TASK"）
+        desc = _title_to_desc(title) if desc is None else "UNNAMED"
+        if desc == file_type:
+            desc = "UNNAMED"
+        data["DESC_GENERATED"] = True
     data["DESC"] = desc
+
+    # TODO 需要来源段（SOURCE）：从 body 提取，缺省用作者名
+    if file_type == "TODO":
+        m = re.search(
+            r"(?:<!--\s*SOURCE:\s*|\*\*Source\*\*:\s*|\*\*来源\*\*:\s*)([A-Za-z0-9-]+)",
+            body,
+            re.IGNORECASE,
+        )
+        data["SOURCE"] = (m.group(1) if m else name).upper()
 
     # 推断 recipient
     recipient = _infer_recipient(file_type, body, ref, name)
     if recipient:
         data["recipient"] = recipient
 
-    return run_create_flow(file_type, name, data)
+    return run_create_flow(file_type, name, data, target_dir_override=target_dir)
 
 
 def charterTool(
@@ -764,6 +804,7 @@ def charterTool(
     *,
     body: str | None = None,
     ref: str | None = None,
+    target_dir: str | None = None,
 ) -> dict:
     """统一工具入口：三态覆盖全功能。
 
@@ -777,7 +818,10 @@ def charterTool(
     形态 3 — 创建态：
         charterTool("KIMI", "REPORT", body="...", ref="042")
         charterTool("TPM", "TASK", body="...")
+        charterTool("TPM", "REVIEW_REPORT", body="...", ref="042", target_dir="inbox")
+            target_dir 仅范式相关类型（REVIEW_REPORT）需要：委派 outbox/，自循环 inbox/
     """
+    _ensure_utf8_stdio()
     name = name.upper()
 
     # 形态 1：无 type -> 巡检
@@ -789,4 +833,4 @@ def charterTool(
         return _run_command(name, type)
 
     # 形态 3：创建文件
-    return _create_file(name, type, body, ref)
+    return _create_file(name, type, body, ref, target_dir)

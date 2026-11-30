@@ -21,9 +21,8 @@
 
 | Directory | Purpose | Permission |
 |------|------|------|
-| `inbox/` | Task dispatch, notices, replies | TPM writes, executor reads |
-| `outbox/` | Report submission, blocking notices | Executor writes, TPM reads |
-| `reviews/` | Review reports | Reviewer writes, all read |
+| `inbox/` | Task dispatch, notices, replies, review reports (self-loop) | TPM / Reviewer write |
+| `outbox/` | Report submission, blocking notices, review reports (delegated) | Executor / Reviewer write |
 | `logs/` | Operation logs | Exclusive per person |
 | `todos/` | Backlog items | TPM writes |
 | `context/` | Sub-Agent memory, injection only | TPM maintains |
@@ -73,7 +72,7 @@ TPM creates TASK → inbox/
   → Executor picks up → codes → REPORT → outbox/
   → TPM determines level
     ├── P0 → directly commit
-    └── P1/P2/P3 → Reviewer reviews → writes REVIEW_REPORT → reviews/
+    └── P1/P2/P3 → Reviewer reviews → writes REVIEW_REPORT → inbox/ (self-loop) or outbox/ (delegated)
          → ACCEPT → commit → archive
          → Revision needed → REPORT_R1 → re-review → loop
 ```
@@ -138,7 +137,7 @@ No file = it didn't happen — all tasks, reports, decisions must go through fil
 Git ban — no Agent may run git commands (only TPM may git add + commit) ！
 Append only, never overwrite — state transitions via new files, never modify others' files ！
 Write-domain isolation — inbox TPM-only, outbox executor-only ！
-Follow naming convention — `{TYPE}_{NNN}_{DATE}_{author}@{recipient}.md` ！
+Follow naming convention — segments joined by `_`, hyphens within segments, dual suffix `author@recipient` (full rules in README §3; DECISION/TODO have no recipient segment) ！
 ```
 
 > You may add, remove, or modify lines. Keep each line ending with `！` for script auto-detection.
@@ -155,7 +154,7 @@ Follow naming convention — `{TYPE}_{NNN}_{DATE}_{author}@{recipient}.md` ！
 
 ---
 
-## 8. Revision History
+## 9. Revision History
 
 | Date | Version | Change |
 |------|------|------|

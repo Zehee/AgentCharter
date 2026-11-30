@@ -1,4 +1,5 @@
 # NOTICE_{{NNN}}: {{title}}
+<!-- 🌐 Purpose(EN): System notice (TPM → inbox/) -->
 
 > **文件名**: `NOTICE_{{NNN}}_DESC_{{DATE}}_{{author}}@{{recipient}}.md`
 > **存放位置**: `inbox/`
