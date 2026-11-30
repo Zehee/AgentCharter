@@ -111,7 +111,10 @@ def scan_outbox(agent_name: str) -> list[dict]:
     if not outbox.exists():
         return results
 
-    pattern = re.compile(r"REPORT_(\d{3})_\d{8}_" + re.escape(agent_name) + r"@.*\.md", re.IGNORECASE)
+    pattern = re.compile(
+        r"REPORT_(\d{3})(?:_R\d+)?_\d{8}_" + re.escape(agent_name) + r"@.*\.md",
+        re.IGNORECASE,
+    )
 
     for f in sorted(outbox.iterdir()):
         if not f.is_file() or f.suffix != ".md":
@@ -148,7 +151,7 @@ def scan_files(directory_name: str, pattern: re.Pattern) -> list[dict]:
 def scan_review_reports(agent_name: str) -> list[dict]:
     """扫描 outbox/ 和 inbox/ 中发给 agent_name 或 @ALL 的 REVIEW_REPORT。"""
     pattern = re.compile(
-        r"REVIEW_REPORT_(\d{3})_\d{8}_.*@(?:" + re.escape(agent_name) + r"|ALL)\.md",
+        r"REVIEW_REPORT_(\d{3})(?:_R\d+)?_\d{8}_.*@(?:" + re.escape(agent_name) + r"|ALL)\.md",
         re.IGNORECASE,
     )
     outbox_items = scan_files("outbox", pattern)

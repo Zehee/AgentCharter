@@ -7,26 +7,35 @@ Pure Python stdlib only — zero external dependencies.
 
 import re
 from datetime import date as _date
+from datetime import datetime as _datetime
 from typing import Optional, Tuple
+
+# ---------------------------------------------------------------------------
+# Segment building blocks
+# ---------------------------------------------------------------------------
+# 标识段（author/recipient）：大写字母/数字，段内可用连字符（如 TPM-PAIR、TRI-PAIR）
+_IDENT = r"[A-Z0-9]+(?:-[A-Z0-9]+)*"
+# 描述段（DESC）：同标识段规则
+_DESC = _IDENT
 
 # ---------------------------------------------------------------------------
 # Regex patterns — actual files (real numbers, dates, uppercase identifiers)
 # ---------------------------------------------------------------------------
 NAME_PATTERNS: dict[str, str] = {
-    "TASK": r"^TASK_\d{3}_[A-Z0-9-]+_[A-Z]+@[A-Z]+\.md$",
-    "REPORT": r"^REPORT_\d{3}(_R\d+)?_\d{8}_[A-Z]+@[A-Z]+\.md$",
-    "REVIEW_REPORT": r"^REVIEW_REPORT_\d{3}(_R\d+)?_\d{8}_[A-Z]+@[A-Z]+\.md$",
-    "DECISION": r"^DECISION_\d{3}_\d{8}_[A-Z]+\.md$",
-    "PROACTIVE_REPORT": r"^PROACTIVE_REPORT_\d{3}_[A-Z0-9-]+_\d{8}_[A-Z]+@[A-Z]+\.md$",
-    "BLOCKING": r"^BLOCKING_\d{3}_\d{8}_[A-Z]+@[A-Z]+\.md$",
-    "BLOCKING_REPLY": r"^BLOCKING_REPLY_\d{3}_\d{8}_[A-Z]+@[A-Z]+\.md$",
-    "NOTICE": r"^NOTICE_\d{3}_[A-Z0-9-]+_\d{8}_[A-Z]+@[A-Z]+\.md$",
-    "REPLY": r"^REPLY_\d{3}_[A-Z0-9-]+_\d{8}_[A-Z]+@[A-Z]+\.md$",
-    "REVISION": r"^REVISION_\d{3}[A-Z]?(_R\d+)?_\d{8}_[A-Z]+@[A-Z]+\.md$",
-    "REVIEW_TASK": r"^REVIEW_TASK_\d{3}_[A-Z]+@[A-Z]+\.md$",
-    "TASK_TEST": r"^TASK_TEST_\d{3}_[A-Z0-9-]+_[A-Z]+@[A-Z]+\.md$",
-    "TEST_REPORT": r"^TEST_REPORT_\d{3}_\d{8}_[A-Z]+@[A-Z]+\.md$",
-    "TODO": r"^TODO_\d{3}_[A-Z0-9-]+_[A-Z0-9-]+\.md$",
+    "TASK": rf"^TASK_\d{{3}}_{_DESC}_{_IDENT}@{_IDENT}\.md$",
+    "REPORT": rf"^REPORT_\d{{3}}(?:_R\d+)?_\d{{8}}_{_IDENT}@{_IDENT}\.md$",
+    "REVIEW_REPORT": rf"^REVIEW_REPORT_\d{{3}}(?:_R\d+)?_\d{{8}}_{_IDENT}@{_IDENT}\.md$",
+    "DECISION": rf"^DECISION_\d{{3}}_\d{{8}}_{_IDENT}\.md$",
+    "PROACTIVE_REPORT": rf"^PROACTIVE_REPORT_\d{{3}}_{_DESC}_\d{{8}}_{_IDENT}@{_IDENT}\.md$",
+    "BLOCKING": rf"^BLOCKING_\d{{3}}_\d{{8}}_{_IDENT}@{_IDENT}\.md$",
+    "BLOCKING_REPLY": rf"^BLOCKING_REPLY_\d{{3}}_\d{{8}}_{_IDENT}@{_IDENT}\.md$",
+    "NOTICE": rf"^NOTICE_\d{{3}}_{_DESC}_\d{{8}}_{_IDENT}@{_IDENT}\.md$",
+    "REPLY": rf"^REPLY_\d{{3}}_{_DESC}_\d{{8}}_{_IDENT}@{_IDENT}\.md$",
+    "REVISION": rf"^REVISION_\d{{3}}[A-Z]?(?:_R\d+)?_\d{{8}}_{_IDENT}@{_IDENT}\.md$",
+    "REVIEW_TASK": rf"^REVIEW_TASK_\d{{3}}(?:_{_DESC})?_{_IDENT}@{_IDENT}\.md$",
+    "TASK_TEST": rf"^TASK_TEST_\d{{3}}_{_DESC}_{_IDENT}@{_IDENT}\.md$",
+    "TEST_REPORT": rf"^TEST_REPORT_\d{{3}}_\d{{8}}_{_IDENT}@{_IDENT}\.md$",
+    "TODO": rf"^TODO_\d{{3}}_{_DESC}_{_DESC}\.md$",
     "LOG_ENTRY": r"^LOG_ENTRY\.md$",
 }
 
@@ -34,20 +43,20 @@ NAME_PATTERNS: dict[str, str] = {
 # Template base patterns — use placeholders NNN, DATE, lower-case identifiers
 # ---------------------------------------------------------------------------
 TEMPLATE_BASE_PATTERNS: dict[str, str] = {
-    "TASK": r"^TASK_NNN_[A-Z0-9-]+_[a-z]+@[a-z]+\.md$",
-    "REPORT": r"^REPORT_NNN(_R[0-9]+)?_DATE_[a-z]+@[a-z]+\.md$",
-    "REVIEW_REPORT": r"^REVIEW_REPORT_NNN(_R[0-9]+)?_DATE_[a-z]+@[a-z]+\.md$",
-    "DECISION": r"^DECISION_NNN_DATE_[A-Z]+\.md$",
-    "PROACTIVE_REPORT": r"^PROACTIVE_REPORT_NNN_[A-Z0-9-]+_DATE_[a-z]+@[a-z]+\.md$",
-    "BLOCKING": r"^BLOCKING_NNN_DATE_[a-z]+@[a-z]+\.md$",
-    "BLOCKING_REPLY": r"^BLOCKING_REPLY_NNN_DATE_[a-z]+@[a-z]+\.md$",
-    "NOTICE": r"^NOTICE_NNN_[A-Z0-9-]+_DATE_[a-z]+@[a-z]+\.md$",
-    "REPLY": r"^REPLY_NNN_[A-Z0-9-]+_DATE_[a-z]+@[a-z]+\.md$",
-    "REVISION": r"^REVISION_NNN[A-Z]?(_R[0-9]+)?_DATE_[a-z]+@[a-z]+\.md$",
-    "REVIEW_TASK": r"^REVIEW_TASK_NNN_[a-z]+@[a-z]+\.md$",
-    "TASK_TEST": r"^TASK_TEST_NNN_[A-Z0-9-]+_[a-z]+@[a-z]+\.md$",
-    "TEST_REPORT": r"^TEST_REPORT_NNN_DATE_[a-z]+@[a-z]+\.md$",
-    "TODO": r"^TODO_NNN_[A-Z0-9-]+_[A-Z0-9-]+\.md$",
+    "TASK": rf"^TASK_NNN_{_DESC}_[a-z]+@[a-z]+\.md$",
+    "REPORT": rf"^REPORT_NNN(?:_R[0-9]+)?_DATE_[a-z]+@[a-z]+\.md$",
+    "REVIEW_REPORT": rf"^REVIEW_REPORT_NNN(?:_R[0-9]+)?_DATE_[a-z]+@[a-z]+\.md$",
+    "DECISION": rf"^DECISION_NNN_DATE_{_IDENT}\.md$",
+    "PROACTIVE_REPORT": rf"^PROACTIVE_REPORT_NNN_{_DESC}_DATE_[a-z]+@[a-z]+\.md$",
+    "BLOCKING": rf"^BLOCKING_NNN_DATE_[a-z]+@[a-z]+\.md$",
+    "BLOCKING_REPLY": rf"^BLOCKING_REPLY_NNN_DATE_[a-z]+@[a-z]+\.md$",
+    "NOTICE": rf"^NOTICE_NNN_{_DESC}_DATE_[a-z]+@[a-z]+\.md$",
+    "REPLY": rf"^REPLY_NNN_{_DESC}_DATE_[a-z]+@[a-z]+\.md$",
+    "REVISION": rf"^REVISION_NNN[A-Z]?(?:_R[0-9]+)?_DATE_[a-z]+@[a-z]+\.md$",
+    "REVIEW_TASK": rf"^REVIEW_TASK_NNN(?:_{_DESC})?_[a-z]+@[a-z]+\.md$",
+    "TASK_TEST": rf"^TASK_TEST_NNN_{_DESC}_[a-z]+@[a-z]+\.md$",
+    "TEST_REPORT": rf"^TEST_REPORT_NNN_DATE_[a-z]+@[a-z]+\.md$",
+    "TODO": rf"^TODO_NNN_{_DESC}_{_DESC}\.md$",
     "LOG_ENTRY": r"^LOG_ENTRY\.md$",
 }
 
@@ -59,6 +68,22 @@ ALL_TYPES: tuple[str, ...] = tuple(NAME_PATTERNS.keys())
 
 # Types whose filename includes a free-text description segment
 _TYPES_WITH_DESC = frozenset({"TASK", "PROACTIVE_REPORT", "NOTICE", "REPLY", "TODO"})
+
+# 前缀猜型用：长类型优先（避免 REVIEW_REPORT 被 REVIEW_ 或 REVIEW_TASK 抢匹配）
+_PREFIX_ORDER: tuple[str, ...] = tuple(sorted(ALL_TYPES, key=len, reverse=True))
+
+
+def guess_type(filename: str) -> Optional[str]:
+    """Best-effort type guess by longest TYPE_ prefix match.
+
+    Used by the validator so that a file whose name fails the exact pattern
+    still receives content checks (UNKNOWN 必免检 — 不再成立).
+    """
+    upper = filename.upper()
+    for t in _PREFIX_ORDER:
+        if upper.startswith(t + "_") or upper == t + ".MD":
+            return t
+    return None
 
 
 def get_type_pattern(file_type: str, is_template: bool = False) -> Optional[str]:
@@ -81,6 +106,7 @@ def generate_filename(
     date: Optional[str] = None,
     desc: Optional[str] = None,
     round: Optional[int] = None,
+    source: Optional[str] = None,
 ) -> str:
     """Auto-generate a compliant filename for the given *file_type*.
 
@@ -163,7 +189,9 @@ def generate_filename(
         return f"REVISION_{nnn}{round_suffix}_{date}_{author}@{recipient}.md"
 
     if file_type == "REVIEW_TASK":
-        return f"REVIEW_TASK_{nnn}_{author}@{recipient}.md"
+        # DESC 段可选（历史实例 REVIEW_TASK_036_SCRIPTS-REVIEW_TPM@KIMI.md 带描述）
+        d = f"_{desc}" if desc else ""
+        return f"REVIEW_TASK_{nnn}{d}_{author}@{recipient}.md"
 
     if file_type == "TASK_TEST":
         _require_desc(desc, file_type)
@@ -174,8 +202,9 @@ def generate_filename(
 
     if file_type == "TODO":
         _require_desc(desc, file_type)
-        # TODO has no @recipient; desc is the second segment
-        return f"TODO_{nnn}_{desc}.md"
+        # TODO has no @recipient; segments are DESC + SOURCE（来源，缺省用 author）
+        src = (source or author or "TPM").strip().upper() or "TPM"
+        return f"TODO_{nnn}_{desc}_{src}.md"
 
     if file_type == "LOG_ENTRY":
         return "LOG_ENTRY.md"
@@ -238,9 +267,26 @@ def validate_name(
     if is_template:
         patterns_to_check.append(TEMPLATE_BASE_PATTERNS.get(detected))
 
+    matched = False
     for pat in patterns_to_check:
         if pat and re.match(pat, filename, re.IGNORECASE):
-            return True, detected, ""
+            matched = True
+            break
+    if not matched:
+        return False, detected, f"Filename {filename!r} partially matches type {detected!r} but fails the exact pattern"
+
+    # 额外规范校验（仅真实文件；模板含小写占位符不适用）
+    if not is_template:
+        stem = filename[:-3] if filename.lower().endswith(".md") else filename
+        if stem != stem.upper():
+            return False, detected, "标识必须大写：文件名中不得出现小写字母"
+        for seg in re.findall(r"\d{8}", filename):
+            try:
+                _datetime.strptime(seg, "%Y%m%d")
+            except ValueError:
+                return False, detected, f"非法日期段（不是有效日历日期）: {seg}"
+
+    return True, detected, ""
 
     return False, detected, f"Filename {filename!r} partially matches type {detected!r} but fails the exact pattern"
 

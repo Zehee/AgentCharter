@@ -24,10 +24,11 @@ from actions import validate_agent, get_role
 from patrol import patrol
 from redlines import get_redlines_string
 
-# 外部 Agent 可用命令（TPM 独占的 new-task/new-revision/new-review-task 不在此列）
+# 外部 Agent 可用命令（TPM 独占的 new-task/new-revision/new-review-task/new-notice/new-reply 不在此列）
 COMMANDS = [
     "new-report.py",
     "new-review-report.py",
+    "new-proactive-report.py",
     "new-decision.py",
     "new-blocking.py",
     "new-blocking-reply.py",
@@ -80,35 +81,16 @@ def forward_command(agent_name: str, cmd: str, extra_args: list[str] = None):
 
     cmd_args = [sys.executable, str(cmd_path), agent_name] + (extra_args or [])
 
-    result = subprocess.run(cmd_args, capture_output=True, text=True, timeout=30)
+    # 子进程强制 UTF-8 输出，父进程必须按 UTF-8 解码（Windows 默认 GBK 会失败）
+    result = subprocess.run(
+        cmd_args, capture_output=True, text=True, timeout=30,
+        encoding="utf-8", errors="replace",
+    )
     print(result.stdout)
     if result.stderr:
         print(result.stderr, file=sys.stderr)
 
     sys.exit(result.returncode)
-
-
-def _auto_proactive_report(agent_name: str, decision_json: str = None):
-    """外部 Agent 创建 DECISION 后自动追加 PROACTIVE_REPORT。"""
-    pro_path = SCRIPT_DIR / "new-proactive-report.py"
-    if not pro_path.exists():
-        return
-
-    pro_data = decision_json  # 复用 DECISION 的 JSON 数据
-    pro_args = [sys.executable, str(pro_path), agent_name]
-    if pro_data:
-        pro_args.append(pro_data)
-
-    try:
-        pro_result = subprocess.run(pro_args, capture_output=True, text=True, timeout=30)
-        if pro_result.returncode == 0:
-            pro_output = json.loads(pro_result.stdout) if pro_result.stdout else {}
-            print(json.dumps({
-                "auto_proactive_report": "✅ PROACTIVE_REPORT 已自动创建（外部 Agent 决策需递交 TPM）",
-                "proactive_report": pro_output.get("path", "?"),
-            }, ensure_ascii=False, indent=2))
-    except Exception:
-        pass
 
 
 def main():
@@ -131,13 +113,21 @@ def main():
     if extra_args and extra_args[0].startswith("{"):
         print(json.dumps({
             "error": "JSON 传入方案已废除。",
-            "hint": f"请使用 body 模式：python {cmd}.py {agent_name} --ref NNN --body body.md，或调用 charterTool('{agent_name}', '{cmd.replace('new-', '').upper()}', body='...', ref='...')",
+            "hint": f"请使用 body 模式：python {cmd} {agent_name} --ref NNN --body body.md，或调用 charterTool('{agent_name}', '{cmd.replace('new-', '').replace('.py', '').upper()}', body='...', ref='...')",
             "redlines": get_redlines_string(),
         }, ensure_ascii=False, indent=2))
         sys.exit(1)
 
+    # 命令白名单：只允许执行 COMMANDS 中注册的脚本，拒绝任意路径
     cmd_map = {name.replace(".py", ""): name for name in COMMANDS}
-    script = cmd_map.get(cmd, cmd if cmd.endswith(".py") else f"{cmd}.py")
+    script = cmd_map.get(cmd)
+    if script is None:
+        print(json.dumps({
+            "error": f"未知命令: {cmd}",
+            "available_commands": sorted(cmd_map),
+            "redlines": get_redlines_string(),
+        }, ensure_ascii=False, indent=2))
+        sys.exit(1)
     forward_command(agent_name, script, extra_args)
 
 

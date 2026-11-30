@@ -167,7 +167,7 @@ def main():
         # 在 body 顶部注入 recipient 元信息
         body = f"<!-- RECIPIENT: {context['recipient']} -->\n\n" + body
 
-    result = charterTool(agent, "REVIEW_REPORT", body=body, ref=ref)
+    result = charterTool(agent, "REVIEW_REPORT", body=body, ref=ref, target_dir=context["target_dir"])
     result["target_dir"] = context["target_dir"]
     result["paradigm"] = context["mode"]
     print(json.dumps(result, ensure_ascii=False, indent=2))
