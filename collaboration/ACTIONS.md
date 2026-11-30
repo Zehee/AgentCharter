@@ -30,6 +30,10 @@
 
 ## 协作链路
 
+<!-- TPM 按实际团队填写下方空表，删除本注释。行格式（每行以 | 开头）：
+分配任务 | TPM → KIMI | inbox/TASK ；提交报告 | KIMI → TPM | outbox/REPORT ；自循环审查 | KIMI → KIMI | inbox/REVIEW_REPORT
+-->
+
 | 动作 | 发起方 → 接收方 | 通道 |
 |------|----------------|------|
 | | | |

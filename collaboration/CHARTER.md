@@ -21,9 +21,8 @@
 
 | 目录 | 用途 | 权限 |
 |------|------|------|
-| `inbox/` | 任务分派、通知、回执 | TPM 写，执行者只读 |
-| `outbox/` | 报告提交、阻塞通知 | 执行者写，TPM 只读 |
-| `reviews/` | 审查报告 | Reviewer 写，所有人可读 |
+| `inbox/` | 任务分派、通知、回执、审查报告（自循环范式） | TPM / Reviewer 写 |
+| `outbox/` | 报告提交、阻塞通知、审查报告（委派范式） | 执行者 / Reviewer 写 |
 | `logs/` | 工作日志 | 每人独占写 |
 | `todos/` | 排期事项 | TPM 写 |
 | `context/` | Sub-Agent 记忆，仅供 Sub-Agent 注入 | TPM 维护 |
@@ -73,7 +72,7 @@ TPM 创建 TASK → inbox/
   → 执行者领取 → 编码 → REPORT → outbox/
   → TPM 判断级别
     ├── P0 → 直接 commit
-    └── P1/P2/P3 → Reviewer 审查 → 写 REVIEW_REPORT → reviews/
+    └── P1/P2/P3 → Reviewer 审查 → 写 REVIEW_REPORT → inbox/（自循环）或 outbox/（委派）
          → ACCEPT → commit → 归档
          → 需修订 → REPORT_R1 → 再审 → 循环
 ```
@@ -138,7 +137,7 @@ Reviewer 写 REVIEW_REPORT（含 R0 摘要）
 Git 禁令 — 任何 Agent 严禁执行 git 命令（仅 TPM 可 git add + commit） ！
 只追加，不覆盖 — 状态流转靠创建新文件，不修改他人文件 ！
 写域隔离 — inbox TPM 独占，outbox 执行者独占 ！
-遵守命名规范 — 文件名格式 `{TYPE}_{NNN}_{DATE}_{author}@{recipient}.md` ！
+遵守命名规范 — 段间 `_`、段内 `-`、双后缀 `author@recipient`（完整规则见 README §三，DECISION/TODO 等类型无 recipient 段） ！
 ```
 
 > 用户可添加、删除、修改。保持每行以 `！` 结尾即可被脚本自动识别。

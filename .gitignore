@@ -3,9 +3,13 @@
 collaboration/inbox/
 collaboration/outbox/
 collaboration/logs/
-collaboration/reviews/
 collaboration/context/
 collaboration/todos/
+collaboration_en/inbox/
+collaboration_en/outbox/
+collaboration_en/logs/
+collaboration_en/context/
+collaboration_en/todos/
 
 # archive/ 是已完成任务的归档，建议纳入 Git 作为永久审计线索
 # collaboration/ 下的框架文件（TPM.md / README.md / PROJECT.md / REGISTER.md / ACTIONS.md / templates）也正常纳入 Git
@@ -18,3 +22,7 @@ reasonix.toml
 # Python
 __pycache__/
 *.pyc
+
+# 迭代临时验证目录
+tmp-smoke/
+.tmp-smoke/

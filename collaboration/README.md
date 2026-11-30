@@ -6,7 +6,10 @@
 
 > **没有文件 = 没有发生。**
 
-**版本**: v3.3 | **更新**: 2026-06-10
+**版本**: v3.4.2 | **更新**: 2026-11-20
+
+> 🧭 **分层导读**（时间紧只读必读层）：
+> **L1 核心**——§1.4 硬性规则、§2 目录权限、§3 命名规范、§4 文件类型速查；**L2 范式**——§5 任务生命周期、§6 主动报告与决策、`review-guide.md`；**L3 基础设施**——§7-13（代码/日志/归档/角色/入职/速查/升级）。L1 违反即破坏协作，L2 可在 `CHARTER.md` 中按项目定制，L3 按需查阅。
 
 > 📎 **位置无关**：`collaboration/` 目录可以放在任何位置——项目内、共享 NAS、Dropbox，甚至单独一台服务器。Agent 的工作目录就是 `collaboration/` 所在的位置，不需要任何配置。所有内部引用都是相对路径，不受外部位置影响。
 
@@ -87,7 +90,7 @@ collaboration/
 ├── logs/                  每人独占一份操作日志
 ├── todos/                 TODO 排期事项（TPM 维护）
 ├── templates/             15 个文件模板（只读基准）
-└── archive/               已完成归档（inbox / outbox / reviews / decisions / events）
+└── archive/               已完成归档（inbox / outbox / decisions / todos）
 ```
 
 | 路径 | 谁写 | 谁读 |
@@ -273,7 +276,7 @@ TPM 写 TASK → inbox/
 
 ## 八、日志规范
 
-每人独占 `logs/{标识}-log.md`，按日期分段。操作分类：`Create` / `Edit` / `Delete` / `Move` / `Read` / `Verify` / `Review` / `Dispatch` / `Install` / `Start` / `Stop`
+每人独占 `logs/{标识}-log.md`，按日期分段。操作分类：`Create` / `Edit` / `Delete` / `Move` / `Read` / `Verify` / `Review` / `Dispatch` / `Install` / `Start` / `Stop` / `Archive` / `Annotate` / `Execute` / `Plan`
 
 ```markdown
 ## YYYY-MM-DD
@@ -300,7 +303,7 @@ TPM 写 TASK → inbox/
 | DECISION | 关联的 TASK/TODO 全部完成后归档 |
 | TODO | 转为 TASK 后归档 / 过期废弃后归档 |
 
-**目标路径**：`archive/inbox/` / `archive/outbox/` / `archive/decisions/` / `archive/events/`
+**目标路径**：`archive/inbox/` / `archive/outbox/` / `archive/decisions/` / `archive/todos/`
 
 ---
 
@@ -378,7 +381,7 @@ TPM 写 TASK → inbox/
 | 看进度（人类） | 读 `dashboard.md` |
 | 用工具省力（外部 Agent） | 运行 `python collaboration/scripts/agent.py 你的名字`（可选） |
 | TPM 用工具 | 运行 `python collaboration/scripts/tpm.py TPM`（可选） |
-| 统一入口（推荐） | 调用 `charterTool(name, type, body=..., ref=...)`：三态覆盖巡检 / 命令 / 创建；body 模式直接写 markdown 正文。**JSON 传入方案已废除。** |
+| 统一入口（推荐） | 调用 `charterTool(name, type, body=..., ref=...)`：三态覆盖巡检 / 命令 / 创建；body 模式直接写 markdown 正文；范式相关类型（REVIEW_REPORT）需 `target_dir`。**JSON 传入方案已废除。** |
 
 ---
 

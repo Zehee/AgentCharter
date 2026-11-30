@@ -10,6 +10,7 @@
 | Case | Team | Tech Stack | Scale | Key Features |
 |------|------|--------|------|----------|
 | [wolf-judge](./wolf-judge/README_en.md) | 5 | Tauri + Rust + Vue 3 | 120+ tasks | P0-P3 tiered review, Sub-Agent context memory — [examples](./wolf-judge/examples_en/) |
+| — your case here — | ? | ? | ? | submit via PR, see [TEMPLATE.md](./TEMPLATE.md) |
 
 ---
 
@@ -36,3 +37,15 @@ practices/<your-practice-name>/
 ```
 
 > Before contributing, sanitize sensitive data (keys, internal URLs, personal info).
+
+### Quality Checklist
+
+A good case shows **decisions, not just setup**:
+
+- [ ] Real scale data (task count, agent count, duration)
+- [ ] At least one **complete file chain** (TASK → REPORT → REVIEW_REPORT → archive) as evidence
+- [ ] What you **customized** vs. stock AgentCharter (tiers, states, templates)
+- [ ] What you **rejected or changed** after trying (failed experiments teach the most)
+- [ ] Sanitized real file samples in `examples/`
+
+Start from [TEMPLATE.md](./TEMPLATE.md) — fill it in, delete what doesn't apply.

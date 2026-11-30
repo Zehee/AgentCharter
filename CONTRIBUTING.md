@@ -5,17 +5,23 @@ Thank you for your interest!
 ## Project Structure
 
 ```
-collaboration/          # Framework core — Agent-side specs and templates
-├── README.md           # Agent collaboration spec (12 chapters)
+collaboration/          # Framework core — Agent-side specs and templates (CN, single source)
+├── README.md           # Agent collaboration spec (13 chapters)
 ├── CHARTER.md          # Charter template (TPM fills, then moves to project root)
 ├── TPM.md              # TPM code of conduct
 ├── PROJECT.md          # Project config template
 ├── REGISTER.md         # Registration form
 ├── ACTIONS.md          # Collaboration link table template
+├── review-guide.md     # Three review paradigms (TPM decision aid)
 ├── templates/          # 15 file templates
+├── scripts/            # Optional Python tooling (zero deps, Python >= 3.10)
 ├── context/            # Sub-Agent context memory
-├── inbox/ outbox/ reviews/ logs/ todos/ archive/
+├── inbox/ outbox/ decisions/ logs/ todos/ archive/
 
+collaboration_en/       # English mirror (CI-translated, do not hand-edit)
+collaboration-live/     # Our own dogfooding instance — real collaboration records
+docs/                   # Meta-analysis, audit reports, iteration ledger
+tests/                  # Regression tests (python -m unittest discover -s tests)
 practices/              # Community practice cases
 ├── wolf-judge/         # 5-person team, full-stack practice
 ```
@@ -36,6 +42,8 @@ practices/              # Community practice cases
 4. Push: `git push origin feature/xxx`
 5. Open a Pull Request
 
+> Tooling changes: sync all three script copies and run `python -m unittest discover -s tests` before opening the PR — CI runs the same gate.
+
 ### Framework File Modification Principles
 
 AgentCharter's core is rule consistency and simplicity:
@@ -48,7 +56,7 @@ AgentCharter's core is rule consistency and simplicity:
 
 ### Practice Case Contributions
 
-Submit a `practices/<name>/` directory with a README.md (refer to wolf-judge format). Focus on role setup, collaboration relationships, and custom rules.
+Submit a `practices/<name>/` directory — start from the [TEMPLATE.md](./practices/TEMPLATE.md) skeleton (case overview, charter, project config, actions, sanitized samples). Focus on role setup, collaboration relationships, custom rules, and what you rejected after trying.
 
 ## Discussion
 

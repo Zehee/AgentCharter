@@ -15,7 +15,7 @@
 | 审查代码 | | |
 | 主动报告 | | |
 | 阻塞通知 | | |
-| 决策记录 | | |
+| 决策记录 | 我 → decisions/（非协作通道：人机结对写入，见 README §六） | — |
 
 ---
 
@@ -60,7 +60,7 @@ Reporter 说明: 任何角色均可兼任 Reporter，提交无对应 TASK 的主
   写入: | 审查代码 | 我 → 选择 | REPORT → REVIEW_REPORT |
   Q: 谁审查我的代码？（可多选）
   写入: | 审查代码 | 选择 → 我 | REPORT → REVIEW_REPORT |
-  Reviewer 写 REVIEW_REPORT 到 reviews/
+  Reviewer 写 REVIEW_REPORT 到 inbox/（自循环范式）或 outbox/（委派范式）
 
 动作 4 — 主动报告（Reporter 兼任）
   Q: 我是否需要提交主动报告？（审计、分析、设计提案等无 TASK 的报告）
@@ -100,7 +100,7 @@ Sub-Agent (Native):
   → 无 DECISION — 纯 AI，不与人交互
 
 Reviewer:
-  → 读 REPORT → 审查 → 写 REVIEW_REPORT 到 reviews/
+  → 读 REPORT → 审查 → 写 REVIEW_REPORT 到 inbox/（自循环）或 outbox/（委派）
   → 评分，附文件:行号证据
 
 Reporter（兼任）:

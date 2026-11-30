@@ -3,7 +3,7 @@
 > 5 人团队 · Tauri + Rust + Vue 3 · 120+ 任务闭环
 > 本页索引 `examples/` 中的全部协作文件，按类型和生命周期组织。
 >
-> [English](./README_en.md) · [中文](./README.md)
+> [English](../examples_en/README.md) · [中文](./README.md)
 
 ---
 
@@ -24,11 +24,13 @@
 | [BLOCKING_043_20260528_FLASH.md](./BLOCKING_043_20260528_FLASH.md) | BLOCKING | 跨模块阻塞通知 | Flash |
 | [PATROL_LOG_FLASH_20260610.md](./PATROL_LOG_FLASH_20260610.md) | PATROL_LOG | 外部 Agent 巡检日志 | Flash |
 
-### 审查报告（reviews/）
+### 审查报告
 
 | 文件 | 类型 | 说明 | 审查者 |
 |------|------|------|--------|
 | [REVIEW_REPORT_113_20260604_JIM.md](./REVIEW_REPORT_113_20260604_JIM.md) | REVIEW_REPORT | TASK_113 审查结论 | Jim |
+
+> ℹ️ 历史说明：wolf-judge 运行时期 REVIEW_REPORT 存放于专用 `reviews/` 目录；v3.3.0 起该目录已废除——REVIEW_REPORT 按范式写入 `inbox/`（自循环）或 `outbox/`（委派）。
 
 ### 决策与升级
 
@@ -61,9 +63,11 @@ TASK_113 → REPORT_113 → REVIEW_REPORT_113 → ACCEPTED
 
 ## 三、文件命名示范
 
-| 类型 | 实例文件名 | 规范验证 |
-|------|-----------|---------|
-| TASK | `TASK_113_AUDIT-LOG-BACKEND_PETER.md` | ✅ TASK_NNN_DESC_ASSIGNEE |
+> ℹ️ 历史说明：示例文件创建于 v3.3.0 之前，遵循旧规范（无双后缀）。现行规范为双后缀 `author@recipient`（如 `REPORT_113_20260604_PETER@KIMI.md`）；历史文件按原样保留，不回溯改名。
+
+| 类型 | 实例文件名（归档原样） | 当时规范 |
+|------|----------------------|---------|
+| TASK | `TASK_113_AUDIT-LOG-BACKEND.md` | TASK_NNN_DESC |
 | REPORT | `REPORT_113_20260604_PETER.md` | ✅ REPORT_NNN_DATE_AUTHOR |
 | REVIEW_REPORT | `REVIEW_REPORT_113_20260604_JIM.md` | ✅ REVIEW_REPORT_NNN_DATE_AUTHOR |
 | BLOCKING | `BLOCKING_043_20260528_FLASH.md` | ✅ BLOCKING_NNN_DATE_TARGET |

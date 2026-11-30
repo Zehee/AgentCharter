@@ -7,6 +7,10 @@ AgentCharter CHANGELOG 自动化生成器
     python generate.py [version] > CHANGELOG.new.md
 
 默认生成自上次 tag 以来的变更。可传入目标版本号覆盖。
+
+定位（R103 裁断）：可选的离线草稿工具，不接入 CI。
+CHANGELOG 由 TPM 人工策展（描述含跨条目语境，commit 首词映射无法承载）；
+本工具仅供起草参考，产出需人工审订后才可并入。
 """
 
 import re
@@ -31,14 +35,27 @@ PREFIX_MAP = {
     "feat": "Added",
     "feature": "Added",
     "new": "Added",
+    "task": "Added",
+    "test": "Added",
+    "tests": "Added",
     "change": "Changed",
     "changed": "Changed",
     "update": "Changed",
     "refactor": "Changed",
     "rewrite": "Changed",
+    "sync": "Changed",
+    "chore": "Changed",
+    "ci": "Changed",
+    "docs": "Changed",
+    "arch": "Changed",
+    "archive": "Changed",
+    "reapply": "Changed",
+    "revert": "Changed",
     "fix": "Fixed",
     "fixed": "Fixed",
+    "fixup": "Fixed",
     "bugfix": "Fixed",
+    "accept": "Fixed",  # ACCEPT REPORT_NNN = 修复通过合入
     "remove": "Removed",
     "removed": "Removed",
     "delete": "Removed",
@@ -84,6 +101,12 @@ def get_commits(since_tag: str = "") -> List[Dict[str, str]]:
 def classify_commit(subject: str) -> str:
     """根据 commit message 前缀分类。"""
     lower = subject.lower()
+    # 首词精确匹配（本项目惯例：ACCEPT REPORT_NNN... / TASK_039:... / release v3.4.1 — ...）
+    words = lower.split()
+    if words:
+        first = words[0].strip("[]():,")
+        if first in PREFIX_MAP:
+            return PREFIX_MAP[first]
     # 尝试匹配 "Category: message" 或 "category: message" 格式
     m = re.match(r"^([\w-]+)\s*[:，]\s*(.+)$", subject)
     if m:
