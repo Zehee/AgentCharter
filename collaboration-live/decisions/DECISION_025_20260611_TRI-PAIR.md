@@ -64,3 +64,7 @@ TPM 在链路表中写 `TPM → KIMI` 还是 `DSpro → KIMI`？文件名后缀�
 | TODO | 007 | TPM 身份与角色名讨论，待决策 |
 | DECISION | 023 | 脚本工具体系（涉及 `is_tpm`、`validate_agent`） |
 | ACTIONS.md | — | 协作链路表（TPM 如何出现） |
+
+---
+
+> 📌 **勘误（2026-11-20，TPM 批注）**：按 `collaboration/README.md` §六 判定标准，本文件记录时选项尚未收敛（状态 ⏳ 待定），属「讨论」而非「决策」——按规范不应单独成文，应挂 `todos/TODO_007_TPM-IDENTITY.md` 排期。保留作为反面样例：**无选择被做出的讨论，写 TODO，不写 DECISION**。

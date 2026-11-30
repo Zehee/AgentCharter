@@ -95,3 +95,21 @@
 | 2026-06-10 | Edit | `extras/template-validator/validate.py` | TASK_034：更新命名规范正则支持双后缀 |
 | 2026-06-10 | Create | `collaboration-live/outbox/REPORT_034_KIMI.md` | TASK_034 完成报告 |
 | 2026-06-10 | Create | `collaboration-live/outbox/REPORT_035_KIMI.md` | TASK_035 完成报告 |
+
+## 2026-11-20
+
+| 时间 | 操作 | 对象 | 说明 |
+|------|------|------|------|
+| 全天 | Edit | collaboration/scripts/* | 执行 TASK_040：validate 契约/命名正则/ACTIONS 双语解析/patrol/编码/白名单修复；新增 new-todo.py、new-task-test.py；三副本同步 |
+| 全天 | Create | tests/test_scripts.py | 回归测试基线 21 用例（含三副本同步守卫、全类型创建矩阵） |
+| 全天 | Create | collaboration_en/README.md + TPM.md + review-guide.md | 核心文档英文翻译 |
+| 全天 | Verify | 全链回归 | tests 21 绿 / 三副本 compileall / 三实例 validate-all exit 0 |
+
+## 2026-11-28
+
+| 时间 | 操作 | 对象 | 说明 |
+|------|------|------|------|
+| 全天 | Edit | collaboration/scripts/* | R101-R107：translate-en.py 翻译状态机 + TODO 标记拒写、daily-check.py 行内代码误报豁免、_common.py 导入上提、agent.py 白名单补 new-proactive-report.py；三副本同步 |
+| 全天 | Create | .translation-state.json | 翻译状态种子（9 文件逐一验证：根 README 逐节 diff、dashboard 全文 diff、collab README §12 核对） |
+| 全天 | Edit | tests/test_scripts.py | +14 用例（翻译状态机 / 巡检误报豁免 / CLI 白名单路由矩阵），31 → 45 |
+| 全天 | Verify | 全链回归 | tests 45 绿 ×2 / compileall ×3 / validate-all exit 0 |

@@ -71,10 +71,10 @@ def archive_single(file_path: Path) -> dict:
         except ValueError:
             to_path = str(target)
 
-        # 追加归档标记
+        # 追加归档标记（日期格式与文件名一致：YYYYMMDD）
         text = file_path.read_text(encoding="utf-8")
         from datetime import date
-        archive_mark = f"\n\n> ✅ 已归档 {date.today().isoformat()}\n"
+        archive_mark = f"\n\n> ✅ 已归档 {date.today().strftime('%Y%m%d')}\n"
         if archive_mark.strip() not in text:
             text += archive_mark
             file_path.write_text(text, encoding="utf-8")

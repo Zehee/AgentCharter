@@ -23,7 +23,8 @@
 | `outbox/REVIEW_REPORT` | 审查结论（委派范式） | Reviewer → TPM |
 | `outbox/BLOCKING` | 阻塞通知 | 任何人 → 被阻塞方 |
 | `outbox/BLOCKING_REPLY` | 阻塞解除回复 | 被阻塞方 → 阻塞方 |
-| `decisions/DECISION` | 决策记录 | 人机结对 → 存档 |
+
+> `decisions/DECISION` 不是协作通道（非 Agent 间消息），由人机结对直接写入 decisions/ 存档，见 `README.md` §六。
 
 ## 状态流转
 
@@ -43,9 +44,10 @@ P2/P3 ── reviewer 审源码 │            │          │              │
 |------|----------------|------|
 | 分配任务 | TPM → KIMI | inbox/TASK |
 | 提交报告 | KIMI → TPM | outbox/REPORT |
-| 审查代码 | TPM → KIMI | inbox/REVISION |
+| 审查返工 | TPM → KIMI | inbox/REVISION |
+| 自循环审查 | KIMI → KIMI | inbox/REVIEW_REPORT |
 | 提交主动报告 | KIMI → TPM | outbox/PROACTIVE_REPORT |
 | 阻塞通知 | KIMI → TPM | outbox/BLOCKING |
 | 阻塞回复 | TPM → KIMI | outbox/BLOCKING_REPLY |
-| 审查工具 | TPM → KIMI | inbox/REVIEW_TASK |
+| 委派审查 | TPM → KIMI | inbox/REVIEW_TASK |
 | 提交审查报告 | KIMI → TPM | outbox/REVIEW_REPORT |

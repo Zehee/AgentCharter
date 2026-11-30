@@ -1,3 +1,5 @@
+> ⚠️ **勘误（2026-11-20，TPM 批注）**：本文件是误提交的未填写模板（占位符未替换），不承载真实内容。TASK_037 的实际工作记录见 `REPORT_037`（R0）与本决策链 `DECISION_024`。保留原样作为反面样例。
+
 # REPORT_NNN: R1修复报告
 
 > **文件名**: `REPORT_NNN_DATE_author@recipient.md`

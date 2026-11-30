@@ -28,6 +28,8 @@ from redlines import get_redlines_string
 COMMANDS = [
     # TPM 独占
     "new-task.py",
+    "new-todo.py",
+    "new-task-test.py",
     "new-review-task.py",
     "new-revision.py",
     "new-notice.py",
@@ -73,7 +75,11 @@ def forward_command(agent_name: str, cmd: str, extra_args: list[str] = None):
 
     cmd_args = [sys.executable, str(cmd_path), agent_name] + (extra_args or [])
 
-    result = subprocess.run(cmd_args, capture_output=True, text=True, timeout=30)
+    # 子进程强制 UTF-8 输出，父进程必须按 UTF-8 解码（Windows 默认 GBK 会失败）
+    result = subprocess.run(
+        cmd_args, capture_output=True, text=True, timeout=30,
+        encoding="utf-8", errors="replace",
+    )
     print(result.stdout)
     if result.stderr:
         print(result.stderr, file=sys.stderr)
@@ -100,13 +106,21 @@ def main():
     if extra_args and extra_args[0].startswith("{"):
         print(json.dumps({
             "error": "JSON 传入方案已废除。",
-            "hint": f"请使用 body 模式：python {cmd}.py {agent_name} --ref NNN --body body.md，或调用 charterTool('{agent_name}', '{cmd.replace('new-', '').upper()}', body='...', ref='...')",
+            "hint": f"请使用 body 模式：python {cmd} {agent_name} --ref NNN --body body.md，或调用 charterTool('{agent_name}', '{cmd.replace('new-', '').replace('.py', '').upper()}', body='...', ref='...')",
             "redlines": get_redlines_string(),
         }, ensure_ascii=False, indent=2))
         sys.exit(1)
 
+    # 命令白名单：只允许执行 COMMANDS 中注册的脚本，拒绝任意路径
     cmd_map = {name.replace(".py", ""): name for name in COMMANDS}
-    script = cmd_map.get(cmd, cmd if cmd.endswith(".py") else f"{cmd}.py")
+    script = cmd_map.get(cmd)
+    if script is None:
+        print(json.dumps({
+            "error": f"未知命令: {cmd}",
+            "available_commands": sorted(cmd_map),
+            "redlines": get_redlines_string(),
+        }, ensure_ascii=False, indent=2))
+        sys.exit(1)
     forward_command(agent_name, script, extra_args)
 
 

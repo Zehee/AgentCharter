@@ -15,8 +15,12 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 COLLAB_DIR = SCRIPTS_DIR.parent
 
 # 只有以下类型支持自动编号（未传 NNN 时自动生成）
-# REVIEW_TASK/REPORT/REVISION 等派生类型不自增，NNN 必须来自关联任务
-AUTO_NNN_TYPES = {"TASK", "TASK_TEST", "DECISION"}
+# REPORT/REVIEW_REPORT/REVISION/REVIEW_TASK/TEST_REPORT/BLOCKING_REPLY 等派生类型
+# 不自增，NNN 必须来自关联任务（ref 语义）
+AUTO_NNN_TYPES = {
+    "TASK", "TASK_TEST", "DECISION", "TODO",
+    "PROACTIVE_REPORT", "NOTICE", "REPLY", "BLOCKING",
+}
 
 
 def get_next_nnn(file_type: str, inbox_dir: str | None = None) -> int:
@@ -44,13 +48,13 @@ def get_next_nnn(file_type: str, inbox_dir: str | None = None) -> int:
         "REVISION": ("inbox", False),
         "REVIEW_REPORT": ("outbox", False),
         "REVIEW_TASK": ("inbox", False),
-        "PROACTIVE_REPORT": ("outbox", False),
-        "NOTICE": ("inbox", False),
-        "REPLY": ("inbox", False),
-        "BLOCKING": ("outbox", False),
+        "PROACTIVE_REPORT": ("outbox", True),   # 编号独立自增，扫描归档去重
+        "NOTICE": ("inbox", True),
+        "REPLY": ("inbox", True),
+        "BLOCKING": ("outbox", True),
         "BLOCKING_REPLY": ("outbox", False),
         "TEST_REPORT": ("outbox", False),
-        "TODO": ("todos", False),
+        "TODO": ("todos", True),         # 编号独立自增，扫描归档去重
     }
 
     # 只有以下类型支持自动编号（未传 NNN 时自动生成）

@@ -25,3 +25,7 @@
 | 类型 | 编号 | 说明 |
 |------|------|------|
 | — | — | 已在 DECISION_004 和 collaboration/README.md §六中体现 |
+
+---
+
+> 📌 **勘误（2026-11-20，TPM 批注）**：本决策正文与 `DECISION_004` 重复，无独立落地物（规则已由 DECISION_004 与 `collaboration/README.md` §六 承载）。保留作为记录，后续同类内容请并入既有 DECISION 或注明派生关系。

@@ -39,7 +39,7 @@ def main():
         }, ensure_ascii=False, indent=2))
         sys.exit(1)
 
-    result = validate_file(str(filepath))
+    result = validate_file(filepath)
     result["redlines"] = get_redlines_string()
 
     print(json.dumps(result, ensure_ascii=False, indent=2))

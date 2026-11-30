@@ -72,3 +72,22 @@
 | 12:25 | Dispatch | TASK_037 | Kimi 执行：回归确认 + _R1 实现 + 补全 4 个 TPM 脚本 |
 | 12:35 | Review | REPORT_037 | ✅ ACCEPT — Part A/B/C 全部通过。REVIEW_TASK_036 + TASK_037 归档 |
 | 12:36 | Archive | 全部归档 | collaboration-live/ 干净，无存活任务 |
+
+## 2026-11-20
+
+| 时间 | 操作 | 对象 | 说明 |
+|------|------|------|------|
+| 全天 | Execute | 迭代 R1-R18 | 执行 docs/iteration-ledger.md 全部轮次：脚本层 P0/P1 修复、文档一致性、live 样板兑现、端到端链 TASK_040、tests 17 用例、CI 门禁、EN 核心翻译、CHANGELOG v3.4.2 定版 |
+| 全天 | Create | docs/iteration-ledger.md | 迭代账本建立并持续更新 |
+| 全天 | Create | collaboration-live/dashboard.md | 实例看板创建，治理指标（审查覆盖率 0.09 / ACCEPT 1）持续可见 |
+| 全天 | Annotate | DECISION_008/018/025、REPORT_037_R1/R2、RULES_CATALOG | 勘误批注（append-only，不改历史内容） |
+| 全天 | Verify | tests + validate-all + compileall | 17 用例全绿、三副本编译通过、全量校验 exit 0 |
+
+## 2026-11-28
+
+| 时间 | 操作 | 对象 | 说明 |
+|------|------|------|------|
+| 全天 | Execute | 迭代 R19-R100 | 审计处置收官（deep-analysis §1-§9 全清）+ 对齐收尾：EN 结构守卫、commit 6 批计划、v3.4.2 交付固化（详见 docs/iteration-ledger.md 轮次日志） |
+| 全天 | Execute | 迭代 R101-R107 | 新目标持续审核：翻译状态机（.translation-state.json，CI 不再全量重译）、EN 镜像 9 文件逐一验证、_common.py 导入收敛、extras 裁断、agent.py 白名单补 new-proactive-report、sync-english.yml env 上下文修复、CLI 路由矩阵 |
+| 全天 | Fix | sync-english.yml | 提交步骤守卫引用跨 step env（恒 false → 翻译产物会静默丢弃），LLM_API_KEY 上移 job 级 |
+| 全天 | Verify | 全链回归 | 45 用例 ×2 全绿 / 三副本 compileall / validate-all exit 0 / --check 全部已最新 |

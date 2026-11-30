@@ -141,3 +141,7 @@
 - **优先级**: 🟢 P2
 - **动作**: 在 `collaboration/templates/` 全部 15 个模板文件顶部添加统一注释："此为框架提供的模板格式。文件名命名规范和文件角色归属不可改。模板内部的字段结构、评分标准、枚举值等可根据项目需求调整。"
 - **同步范围**: `collaboration_en/templates/` 全部 15 个模板
+
+---
+
+> 📌 **落地勘误（2026-11-20，TPM 批注）**：本决策派生的 TASK_025–029 已创建并完成归档。TASK_030 未作为独立 TASK 创建，已排期为 `todos/TODO_003_TASK-CONSTRAINT-FIELD.md`（对应关系见 TODO 文件头部）；TASK_031 的动作（P0-P3 降级为参考模式）已在框架文档中落实（`collaboration/README.md` §五、`collaboration/TPM.md` §五 顶部注释）；TASK_032 排期为 `todos/TODO_004_TEMPLATE-CUSTOMIZABLE-NOTE.md`。
